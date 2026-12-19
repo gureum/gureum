@@ -254,8 +254,33 @@ extension InputController {  // IMKServerInput
     dlog(debugLogging, "LOGGING::EVENT::UPDATE-RAW?")
     dlog(debugInputController, "** InputController -updateComposition")
     receiver.updateCompositionEvent()
-    super.updateComposition()
+    // String으로 넘기면 클라이언트는 조합 중인 글자 전체가 선택된 것({0, 길이})으로 받는다.
+    // NSAttributedString으로 넘기면 선택 범위가 글자 끝({길이, 0})에 놓인다.
+    if let client = client(), let composed = composedString(client) as? String, !composed.isEmpty {
+      let marked = markedComposition(composed)
+      client.setMarkedText(
+        marked.text, selectionRange: marked.selection, replacementRange: replacementRange())
+    } else {
+      super.updateComposition()
+    }
     dlog(debugInputController, "** InputController -updateComposition ended")
+  }
+
+  func markedComposition(_ composed: String) -> (text: NSAttributedString, selection: NSRange) {
+    let length = (composed as NSString).length
+    let whole = NSRange(location: 0, length: length)
+    var attributes: [NSAttributedString.Key: Any] = [
+      .underlineStyle: NSUnderlineStyle.single.rawValue, .markedClauseSegment: 0,
+    ]
+    if let style = mark(forStyle: kTSMHiliteSelectedRawText, at: whole)
+      as? [NSAttributedString.Key: Any]
+    {
+      attributes.merge(style) { _, new in new }
+    }
+    return (
+      NSAttributedString(string: composed, attributes: attributes),
+      NSRange(location: length, length: 0)
+    )
   }
 
   @objc public override func cancelComposition() {
@@ -365,9 +390,9 @@ extension InputController {  // IMKServerInput
       let composed = composedString(client) as! String
       let markedRange = client.markedRange()
       let view = receiver.inputClient as! NSTextView
+      let marked = markedComposition(composed)
       view.setMarkedText(
-        composed, selectedRange: NSRange(location: 0, length: composed.count),
-        replacementRange: markedRange)
+        marked.text, selectedRange: marked.selection, replacementRange: markedRange)
     }
 
     public override func cancelComposition() {

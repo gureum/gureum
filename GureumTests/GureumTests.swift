@@ -570,6 +570,26 @@ class GureumTests: XCTestCase {
     }
   }
 
+  func testCaretFollowsComposingSyllable() {
+    for app in apps {
+      app.client.string = ""
+      app.controller.setValue(
+        GureumInputSource.han2.rawValue, forTag: kTextServiceInputModePropertyTag,
+        client: app.client)
+
+      app.inputKey(.ansiG)
+      app.inputKey(.ansiK)
+      app.inputKey(.ansiS)
+      XCTAssertEqual("한", app.client.markedString(), "buffer: \(app.client.string) app: \(app)")
+      let marked = app.client.markedRange()
+      XCTAssertEqual(
+        NSRange(location: NSMaxRange(marked), length: 0), app.client.selectedRange(), "app: \(app)")
+      let attributes = app.controller.markedComposition("한").text.attributes(
+        at: 0, effectiveRange: nil)
+      XCTAssertNotNil(attributes[.underlineStyle], "app: \(app)")
+    }
+  }
+
   func test2() {
     for app in apps {
       app.client.string = ""
