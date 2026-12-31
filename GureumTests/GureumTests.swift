@@ -812,6 +812,27 @@ class GureumTests: XCTestCase {
     }
   }
 
+  func testHanDeleteWithoutCharacters() {
+    let app = VirtualApp()
+    app.controller.setValue(
+      GureumInputSource.han2.rawValue, forTag: kTextServiceInputModePropertyTag, client: app.client)
+    app.inputKeys("gks")
+    XCTAssertEqual(app.client.markedString(), "한")
+
+    func backspace() -> Bool {
+      app.controller.inputText(nil, key: KeyCode.delete.rawValue, modifiers: 0, client: app.client)
+    }
+    for expected in ["하", "ㅎ", ""] {
+      XCTAssertTrue(backspace())
+      XCTAssertEqual(app.client.string, expected)
+      XCTAssertEqual(app.client.markedString(), expected)
+    }
+    XCTAssertFalse(app.client.hasMarkedText())
+
+    // 조합이 끝난 뒤의 Backspace는 앱에 넘긴다.
+    XCTAssertFalse(backspace())
+  }
+
   func testSearchPool() {
     for (pool, key, test) in [
       (SearchSourceConst.emojiKorean, "사과", "사과"),

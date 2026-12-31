@@ -45,7 +45,10 @@ public class InputReceiver: InputTextDelegate {
     }
 
     if string == nil, !flags.contains(.option) {
-      return InputResult(processed: false, action: .commit)
+      // 한글 조합 중에는 문자 정보 없이도 키 코드로 자모를 지울 수 있다.
+      guard keyCode == .delete, composer.delegate is HangulComposer,
+        !_internalComposedString.isEmpty
+      else { return InputResult(processed: false, action: .commit) }
     }
 
     let result = composer.input(text: string, key: keyCode, modifiers: flags, client: sender)
